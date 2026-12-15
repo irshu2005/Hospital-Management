@@ -22,6 +22,8 @@ const schema = z.object({
 })
 type Form = z.infer<typeof schema>
 
+const SERVER_FIELDS: Record<string, keyof Form> = { 'emergencyContact.name': 'emergencyName', 'emergencyContact.phone': 'emergencyPhone' }
+
 export function PatientFormModal({ open, patient, onClose, onSaved }:
   { open: boolean; patient?: Patient; onClose: () => void; onSaved?: (p: Patient) => void }) {
   const qc = useQueryClient()
@@ -49,7 +51,12 @@ export function PatientFormModal({ open, patient, onClose, onSaved }:
       onClose()
     },
     onError: (e) => {
-      if (e instanceof ApiError) Object.entries(e.fieldErrors).forEach(([k, v]) => setError(k as keyof Form, { message: v[0] }))
+      if (e instanceof ApiError) {
+        for (const [key, messages] of Object.entries(e.fieldErrors)) {
+          const field = SERVER_FIELDS[key] ?? (key as keyof Form)
+          if (field in schema.shape) setError(field, { message: messages[0] })
+        }
+      }
       toast.error(errorMessage(e))
     },
   })

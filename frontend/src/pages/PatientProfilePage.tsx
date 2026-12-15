@@ -85,7 +85,7 @@ export function PatientProfilePage() {
                 <Td className="max-w-xs truncate">{a.reason}</Td>
                 <Td><Badge value={a.status} /></Td>
                 <Td>{a.dischargedAt ? formatDateTime(a.dischargedAt) : '—'}</Td>
-                <Td>{                  <Link to={`/admissions/${a.id}/discharge`} className="text-sm font-medium text-brand-700 hover:underline">{a.status === 'Admitted' ? 'Discharge' : 'View'}</Link>}</Td>
+                <Td><Link to={`/admissions/${a.id}/discharge`} className="text-sm font-medium text-brand-700 hover:underline">{a.status === 'Admitted' ? 'Discharge' : 'View'}</Link></Td>
               </tr>
             ))}
           </Table>
@@ -112,7 +112,7 @@ export function PatientProfilePage() {
             {discharges.map((d) => (
               <dl key={d.id} className="grid gap-3 p-4 sm:grid-cols-2">
                 <Detail label="Discharged">{formatDateTime(d.dischargeAt)}</Detail>
-                <Detail label="Final balance">{formatMoney(d.finalBalancePaise)}{d.overrideUsed && <span className="ml-2"><Badge value="Cancelled" label="Admin override" /></span>}</Detail>
+                <Detail label="Final balance at discharge">{formatMoney(d.finalBalancePaise)}{d.overrideUsed && <span className="ml-2"><Badge value="Cancelled" label="Admin override" /></span>}</Detail>
                 <Detail label="Diagnosis">{d.diagnosis}</Detail>
                 <Detail label="Follow-up">{d.followUp}</Detail>
                 <div className="sm:col-span-2"><Detail label="Summary">{d.summary}</Detail></div>
