@@ -65,7 +65,8 @@ function ConsultationView({ appt, existing }: { appt: Appointment; existing?: Co
 
   return (
     <>
-      <PageHeader title="Consultation" subtitle={<Link to={`/patients/${appt.patientId}`} className="text-brand-700 hover:underline">{appt.patientName} · {appt.uhid}</Link>} />
+      <PageHeader title="Consultation" subtitle={<Link to={`/patients/${appt.patientId}`} className="text-brand-700 hover:underline">{appt.patientName} · {appt.uhid}</Link>}
+        actions={<Link to="/appointments"><Button variant="secondary">← {hasRole('Doctor') ? 'My appointments' : 'Appointments'}</Button></Link>} />
       <Card className="mb-6">
         <dl className="grid gap-4 p-4 sm:grid-cols-2 lg:grid-cols-5">
           <Detail label="Date & time">{formatDateTime(appt.startAt)}</Detail>
