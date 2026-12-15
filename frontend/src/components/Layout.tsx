@@ -6,7 +6,7 @@ import { Button } from './ui'
 
 type NavItem = { to: string; label: string; icon: string; roles: Role[] }
 
-export const NAV: NavItem[] = [
+const NAV: NavItem[] = [
   { to: '/', label: 'Dashboard', icon: '▦', roles: ALL_ROLES },
   { to: '/patients', label: 'Patients', icon: '☺', roles: ALL_ROLES },
   { to: '/appointments', label: 'Appointments', icon: '◷', roles: ALL_ROLES },

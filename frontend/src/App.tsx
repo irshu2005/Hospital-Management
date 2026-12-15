@@ -11,6 +11,7 @@ import { BillDetailPage } from './pages/BillDetailPage'
 import { BillsPage } from './pages/BillsPage'
 import { ConsultationPage } from './pages/ConsultationPage'
 import { DashboardPage } from './pages/DashboardPage'
+import { DischargePage } from './pages/DischargePage'
 import { DoctorsPage } from './pages/DoctorsPage'
 import { LoginPage } from './pages/LoginPage'
 import { PatientProfilePage } from './pages/PatientProfilePage'
@@ -40,6 +41,7 @@ export default function App() {
         <Route path="appointments" element={<AppointmentsPage />} />
         <Route path="appointments/:id" element={<ConsultationPage />} />
         <Route path="admissions" element={<AdmissionsPage />} />
+        <Route path="admissions/:id/discharge" element={<DischargePage />} />
         <Route path="beds" element={<BedBoardPage />} />
         <Route path="doctors" element={<RequireRole roles={['Admin']}><DoctorsPage /></RequireRole>} />
         <Route path="bills" element={<RequireRole roles={FRONT_DESK}><BillsPage /></RequireRole>} />
