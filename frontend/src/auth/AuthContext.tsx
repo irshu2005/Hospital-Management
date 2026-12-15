@@ -31,18 +31,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const user = me.data ?? null
 
+  // Drop every cached query except the session itself: clearing ['me'] would detach the observer above.
+  const switchUser = (next: Me | null) => {
+    qc.removeQueries({ predicate: (q) => q.queryKey[0] !== 'me' })
+    qc.setQueryData(['me'], next)
+  }
+
   const value: AuthState = {
     user,
     loading: me.isLoading,
-    login: async (email, password) => {
-      const result = await api.post<Me>('/auth/login', { email, password })
-      qc.clear()
-      qc.setQueryData(['me'], result)
-    },
+    login: async (email, password) => switchUser(await api.post<Me>('/auth/login', { email, password })),
     logout: async () => {
       await api.post('/auth/logout')
-      qc.clear()
-      qc.setQueryData(['me'], null)
+      switchUser(null)
     },
     hasRole: (...roles) => !!user && roles.includes(user.role),
   }
