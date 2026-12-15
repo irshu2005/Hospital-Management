@@ -4,7 +4,6 @@ using Hims.Api.Auth;
 using Hims.Api.Data;
 using Hims.Api.Middleware;
 using Microsoft.AspNetCore.HttpOverrides;
-using Microsoft.AspNetCore.Mvc.ModelBinding.Metadata;
 using MongoDB.Bson;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -16,8 +15,9 @@ StartupChecks.Validate(config, jwt);
 
 builder.Services.AddHimsServices(config);
 builder.Services.AddHimsAuth(jwt);
-builder.Services.AddControllers(o => o.ModelMetadataDetailsProviders.Add(new SystemTextJsonValidationMetadataProvider()))
-    .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+builder.Services.AddControllers()
+    .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()))
+    .ConfigureApiBehaviorOptions(o => o.InvalidModelStateResponseFactory = ValidationResponses.Create);
 builder.Services.Configure<RouteOptions>(o => o.ConstraintMap["objectid"] = typeof(ObjectIdRouteConstraint));
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<ProblemExceptionHandler>();
