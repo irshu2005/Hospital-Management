@@ -29,6 +29,7 @@ public class IndexInitializer(MongoContext db)
 
         await db.Consultations.Indexes.CreateOneAsync(Unique(Builders<Consultation>.IndexKeys.Ascending(x => x.AppointmentId)), cancellationToken: ct);
 
+        await db.Wards.Indexes.CreateOneAsync(Unique(Builders<Ward>.IndexKeys.Ascending(x => x.Name)), cancellationToken: ct);
         await db.Beds.Indexes.CreateOneAsync(Unique(Builders<Bed>.IndexKeys.Ascending(x => x.WardId).Ascending(x => x.BedNumber)), cancellationToken: ct);
 
         await db.Admissions.Indexes.CreateManyAsync([

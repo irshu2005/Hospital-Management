@@ -19,7 +19,14 @@ public class WardBedService(MongoContext db, Lookups lookups)
     public async Task<WardDto> CreateWardAsync(WardRequest req)
     {
         var ward = new Ward { Name = req.Name.Trim(), Type = req.Type.Trim() };
-        await db.Wards.InsertOneAsync(ward);
+        try
+        {
+            await db.Wards.InsertOneAsync(ward);
+        }
+        catch (Exception ex) when (MongoErrors.IsDuplicateKey(ex))
+        {
+            throw new ConflictException($"A ward named {ward.Name} already exists.", "WARD_EXISTS");
+        }
         return new WardDto(ward.Id, ward.Name, ward.Type, 0, 0);
     }
 
