@@ -19,9 +19,11 @@ FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
 WORKDIR /app
 COPY --from=api /app ./
 COPY --from=web /src/frontend/dist ./wwwroot
+COPY docker-entrypoint.sh /entrypoint.sh
+RUN chmod +x /entrypoint.sh
+# Production is fixed in the image. The listen port comes from PORT at start (see entrypoint).
 ENV ASPNETCORE_ENVIRONMENT=Production \
-    ASPNETCORE_HTTP_PORTS=8080 \
     DOTNET_NOLOGO=1
 EXPOSE 8080
 USER $APP_UID
-ENTRYPOINT ["dotnet", "Hims.Api.dll"]
+ENTRYPOINT ["/entrypoint.sh"]
