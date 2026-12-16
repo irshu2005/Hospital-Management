@@ -16,6 +16,28 @@ public static class SecurityHeaders
         });
 }
 
+/// <summary>
+/// 400 ValidationProblemDetails with camelCase keys matching the JSON body (e.g. "emergencyContact.phone").
+/// SystemTextJsonValidationMetadataProvider does not rename keys for positional records, so keys are converted here.
+/// </summary>
+public static class ValidationResponses
+{
+    public static IActionResult Create(ActionContext ctx)
+    {
+        var errors = ctx.ModelState
+            .Where(e => e.Value is { Errors.Count: > 0 })
+            .GroupBy(e => CamelPath(e.Key))
+            .ToDictionary(g => g.Key, g => g.SelectMany(e => e.Value!.Errors)
+                .Select(x => string.IsNullOrEmpty(x.ErrorMessage) ? "The value is invalid." : x.ErrorMessage).ToArray());
+        var pd = new ValidationProblemDetails(errors) { Status = 400, Title = "One or more validation errors occurred." };
+        pd.Extensions["code"] = "VALIDATION_FAILED";
+        return new BadRequestObjectResult(pd) { ContentTypes = { "application/problem+json" } };
+    }
+
+    private static string CamelPath(string key) =>
+        string.Join('.', key.Split('.').Select(s => s.Length > 0 && char.IsUpper(s[0]) ? char.ToLowerInvariant(s[0]) + s[1..] : s));
+}
+
 /// <summary>Maps exceptions to RFC 7807 ProblemDetails. Unexpected errors never leak internals.</summary>
 public class ProblemExceptionHandler(IProblemDetailsService problems, ILogger<ProblemExceptionHandler> log) : IExceptionHandler
 {

@@ -83,7 +83,9 @@ $pr = NewPatient $rec "Smoke Patient $tag"
 Check "1. Patient registered with UHID" ($pr.s -eq 201 -and $pr.d.uhid -like "UHID-*")
 $patientId = $pr.d.id
 $badPatient = Call $rec POST /patients @{ fullName = ""; dob = "1990-01-01"; gender = "Male"; phone = "abc"; address = "x"; emergencyContact = @{ name = "k"; phone = "1" } }
-Check "Invalid patient -> 400 with field errors" ($badPatient.s -eq 400 -and $badPatient.d.errors.fullName -and $badPatient.d.errors.'emergencyContact.phone')
+# PowerShell property access is case-insensitive, so compare key names with -ccontains to pin the camelCase contract.
+$errorKeys = @($badPatient.d.errors.PSObject.Properties.Name)
+Check "Invalid patient -> 400 with camelCase field errors" ($badPatient.s -eq 400 -and $errorKeys -ccontains 'fullName' -and $errorKeys -ccontains 'emergencyContact.phone')
 Check "Doctor cannot register patient -> 403" ((NewPatient $doc "Nope").s -eq 403)
 
 # --- 2. Book appointment with the doctor linked to doctor@ ---
