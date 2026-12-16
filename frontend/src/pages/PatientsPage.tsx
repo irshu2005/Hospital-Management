@@ -36,12 +36,12 @@ export function PatientsPage() {
               action={canWrite && <Button onClick={() => setCreating(true)}>Register patient</Button>} />
           ) : (
             <>
-              <Table head={['UHID', 'Name', 'Age / Gender', 'Phone', 'Registered', 'Status']}>
+              <Table head={['UHID', 'Name', 'Age, date of birth, gender', 'Phone', 'Registered', 'Status']}>
                 {q.data!.items.map((p) => (
                   <tr key={p.id} className="cursor-pointer hover:bg-slate-50" onClick={() => navigate(`/patients/${p.id}`)}>
                     <Td className="font-mono text-xs">{p.uhid}</Td>
                     <Td><Link to={`/patients/${p.id}`} className="font-medium text-brand-700 hover:underline" onClick={(e) => e.stopPropagation()}>{p.fullName}</Link></Td>
-                    <Td>{p.age} y · {p.gender}</Td>
+                    <Td>{p.age} y · {formatDate(p.dob)} · {p.gender}</Td>
                     <Td>{p.phone}</Td>
                     <Td>{formatDate(p.createdAt)}</Td>
                     <Td>{p.isAdmitted ? <Badge value="Admitted" /> : <Badge value="Outpatient" />}</Td>

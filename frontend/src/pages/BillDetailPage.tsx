@@ -105,7 +105,7 @@ function ItemsCard({ bill, canEdit }: { bill: Bill; canEdit: boolean }) {
 function AddItemCard({ billId }: { billId: string }) {
   const toast = useToast()
   const onUpdated = useBillUpdate(billId)
-  const [category, setCategory] = useState('Procedure')
+  const [category, setCategory] = useState('Consultation')
   const [description, setDescription] = useState('')
   const [qty, setQty] = useState('1')
   const [price, setPrice] = useState('')

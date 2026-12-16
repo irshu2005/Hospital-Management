@@ -1,12 +1,12 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
 import { ConfirmDialog, Modal } from '../components/Modal'
 import { PatientPicker } from '../components/PatientPicker'
 import { useToast } from '../components/Toast'
 import { Badge, Button, Card, EmptyState, ErrorState, Field, Input, Loading, PageHeader, Pagination, SearchBox, Select, Table, Td, Textarea, Toolbar } from '../components/ui'
-import { api, errorMessage, qs } from '../lib/api'
+import { ApiError, api, errorMessage, qs } from '../lib/api'
 import { formatDateTime, formatMoney, humanize, todayIso } from '../lib/format'
 import { useDebounced } from '../lib/hooks'
 import { APPOINTMENT_STATUSES, type Appointment, type AppointmentStatus, type Doctor, type Paged, type Patient, type Slot } from '../lib/types'
@@ -132,10 +132,16 @@ export function BookAppointmentModal({ open, onClose, patient: fixedPatient }: {
   const doctor = doctors.data?.items.find((d) => d.id === doctorId)
   const selectedPatient = fixedPatient ?? patient
 
+  useEffect(() => {
+    if (!slot || !slots.data) return
+    const chosen = slots.data.find((s) => s.startAt === slot)
+    if (!chosen?.available) setSlot('')
+  }, [slot, slots.data])
+
   const errors = {
     patient: !selectedPatient ? 'Select a patient' : undefined,
     doctor: !doctorId ? 'Select a doctor' : undefined,
-    slot: !slot ? 'Select a time slot' : undefined,
+    slot: !slot ? 'Select an available time. Greyed-out times are already booked or in the past.' : undefined,
     reason: !reason.trim() ? 'Reason is required' : reason.length > 300 ? 'At most 300 characters' : undefined,
   }
   const valid = !Object.values(errors).some(Boolean)
@@ -155,7 +161,9 @@ export function BookAppointmentModal({ open, onClose, patient: fixedPatient }: {
     onError: (e) => {
       toast.error(errorMessage(e))
       qc.invalidateQueries({ queryKey: ['slots', doctorId, date] })
-      setSlot('')
+      // Keep the selection unless that exact time was rejected. Clearing it made a taken slot look unselected and showed "Select a time slot".
+      const code = e instanceof ApiError ? e.code : undefined
+      if (code === 'SLOT_TAKEN' || code === 'SLOT_NOT_AVAILABLE' || code === 'SLOT_IN_PAST') setSlot('')
     },
   })
 
@@ -188,12 +196,17 @@ export function BookAppointmentModal({ open, onClose, patient: fixedPatient }: {
               : (slots.data?.length ?? 0) === 0 ? <p className="text-sm text-slate-500">The doctor has no availability on this day.</p>
               : (
                 <div className="grid grid-cols-4 gap-2 sm:grid-cols-6">
-                  {slots.data!.map((s) => (
-                    <button key={s.startAt} type="button" disabled={!s.available} onClick={() => setSlot(s.startAt)} aria-pressed={slot === s.startAt}
-                      className={`rounded-lg border px-2 py-1.5 text-sm ${slot === s.startAt ? 'border-brand-700 bg-brand-700 text-white' : s.available ? 'border-slate-300 hover:border-brand-600 hover:bg-brand-50' : 'cursor-not-allowed border-slate-200 bg-slate-100 text-slate-400 line-through'}`}>
-                      {s.label}
-                    </button>
-                  ))}
+                  {slots.data!.map((s) => {
+                    const selected = s.available && slot === s.startAt
+                    return (
+                      <button key={s.startAt} type="button" disabled={!s.available} onClick={() => setSlot(s.startAt)} aria-pressed={selected}
+                        title={s.available ? undefined : 'Already booked or in the past'}
+                        className={`rounded-lg border px-2 py-1.5 text-sm disabled:cursor-not-allowed ${selected ? 'border-brand-700 bg-brand-700 text-white' : s.available ? 'border-slate-300 hover:border-brand-600 hover:bg-brand-50' : 'border-slate-200 bg-slate-100 text-slate-400 line-through'}`}>
+                        {s.label}
+                      </button>
+                    )
+                  })}
+                  <p className="col-span-full text-xs text-slate-500">Struck-through times are already booked or in the past.</p>
                 </div>
               )}
           </Field>

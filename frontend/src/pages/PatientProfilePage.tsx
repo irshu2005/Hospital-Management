@@ -60,7 +60,7 @@ export function PatientProfilePage() {
       </div>
 
       <Card>
-        {tab === 'Appointments' && (appointments.length === 0 ? <EmptyState title="No appointments" /> : (
+        {tab === 'Appointments' && (q.isFetching && appointments.length === 0 ? <Loading /> : appointments.length === 0 ? <EmptyState title="No appointments" /> : (
           <Table head={['Date & time', 'Doctor', 'Department', 'Status', 'Diagnosis', '']}>
             {appointments.map((a) => (
               <tr key={a.id}>
