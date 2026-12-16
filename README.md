@@ -2,7 +2,7 @@
 
 A small, responsive hospital app that covers one patient's journey end to end: registration, appointment, consultation, admission with bed allocation, billing and payments, and discharge. It has three roles (Admin, Reception, Doctor), and the backend enforces every permission.
 
-The assignment brief is in [docs/ASSIGNMENT.pdf](docs/ASSIGNMENT.pdf). The API reference is in [docs/API.md](docs/API.md).
+The API reference is in [docs/API.md](docs/API.md).
 
 ## Stack
 
@@ -84,21 +84,22 @@ ASP.NET Core maps `Section__Key` environment variables to configuration (`Sectio
 | `Seed__AdminPassword`, `Seed__ReceptionPassword`, `Seed__DoctorPassword` | when seeding | Demo-only passwords for the seeded accounts. Seeding stops with a clear error if any is missing. |
 | `RateLimit__LoginPerMinute` | no | Login attempts per client IP per minute (default 5). |
 | `MONGO_ROOT_USERNAME`, `MONGO_ROOT_PASSWORD` | compose only | Root user that the compose `mongo` service creates. They must match the credentials in `Mongo__ConnectionString`. |
-| `HIMS_PORT` | compose only | Host port for the app (default 8080). |
+| `PORT` | set by Render | Port the process listens on. Defaults to 8080 when unset. Do not hard-code it in the image. |
+| `HIMS_PORT` | compose only | Host port published by docker compose (default 8080). The container still listens on `PORT` (8080). |
 
 See [.env.example](.env.example) for a template with placeholders.
 
 ## Demo credentials
 
-All data is fictional, and these accounts are for demo and review only. The emails are fixed by the seed. Each password is whatever you set in the matching environment variable before the first start.
+**Demo only.** These accounts and the fictional hospital data exist for local review. They are not production credentials. The emails are fixed by the seed. The password is the value of the matching `Seed__*Password` variable at the moment the empty database is first seeded. The placeholders in `.env.example` are:
 
-| Role | Email | Password comes from | Can do |
+| Role | Email | Demo-only password placeholder | Can do |
 | --- | --- | --- | --- |
-| Admin | `admin@hims.demo` | `Seed__AdminPassword` | Everything, including managing doctors, wards and beds, and discharging with an audited override when dues are outstanding |
-| Reception | `reception@hims.demo` | `Seed__ReceptionPassword` | Patients, appointments, admissions, bed status, billing and payments, discharge (only when the bill is settled) |
-| Doctor | `doctor@hims.demo` (Dr. Meera Iyer) | `Seed__DoctorPassword` | Own appointments and consultations, admitting and discharging own patients; no billing |
+| Admin | `admin@hims.demo` | `Seed__AdminPassword` (`change-me-admin`) | Everything, including managing doctors, wards and beds, and discharging with an audited override when dues are outstanding |
+| Reception | `reception@hims.demo` | `Seed__ReceptionPassword` (`change-me-reception`) | Patients, appointments, admissions, bed status, billing and payments, discharge (only when the bill is settled) |
+| Doctor | `doctor@hims.demo` (Dr. Meera Iyer) | `Seed__DoctorPassword` (`change-me-doctor`) | Own appointments and consultations, admitting and discharging own patients; no billing |
 
-Reviewer passwords for the deployed demo will be listed here after deployment. They are demo-only and are not used anywhere else.
+Replace those placeholders before you deploy. Seeding does not overwrite users that already exist.
 
 The seed also creates 5 doctors, 3 wards with 12 beds, 12 patients, a few upcoming appointments, and one current inpatient with a part-paid bill.
 
@@ -115,23 +116,24 @@ The seed also creates 5 doctors, 3 wards with 12 beds, 12 patients, a few upcomi
 | 7. Discharge | Reception, then Admin | Admissions → **Discharge**. The final bill and balance are shown first. | With dues, discharge is blocked. Admin can use **Discharge with Admin override…**, which needs a reason that is saved on the record. Otherwise record the payment in Billing (status Paid, balance ₹0), then complete the discharge. |
 | 8. Release bed | any | Admissions / Wards & beds / the patient's profile | Admission is Discharged, the bed is Available, and the profile shows the discharge (and any override reason) |
 
-## Deployment
+## Deploy on Render + MongoDB Atlas
 
-The app ships as one container that serves both the UI and the API under the same origin, so the frontend URL and the API URL are the same host (API under `/api/v1`). Any Docker host works. For example, with MongoDB Atlas and Render:
+One Docker image serves the UI and the API on the same origin (API under `/api/v1`). The process listens on the `PORT` environment variable and defaults to 8080. Render sets `PORT`; leave it unset in the dashboard unless you also change the service port. The image always runs with `ASPNETCORE_ENVIRONMENT=Production`.
 
-1. **Database:** create a free MongoDB Atlas cluster and a database user, allow network access from the host, and copy the `mongodb+srv://...` connection string.
-2. **Service:** create a Docker-based web service from this GitHub repository (it uses the root `Dockerfile`). The container listens on port **8080**.
-3. **Environment variables:** set these in the host's dashboard, never in the repo:
-   - `Mongo__ConnectionString` (the Atlas string)
-   - `Jwt__Key` (a new random value)
-   - `Jwt__CookieSecure=true`
-   - `Seed__Enabled=true`
-   - the three `Seed__*Password` values
-4. **Health check:** use path `/api/v1/health`.
-5. **First boot:** after it seeds once, you can set `Seed__Enabled=false`. The demo accounts and data stay in the database.
-6. **Smoke test:** run `scripts/smoke.ps1 -BaseUrl https://<your-host>` against the deployed URL.
+1. **Atlas:** create a free cluster and a database user. Under Network Access, allow `0.0.0.0/0` (Render's free tier has no stable outbound IP). Copy the `mongodb+srv://...` connection string and set the database name to `hims` if the URI does not already include it.
+2. **Render:** New → Web Service → this GitHub repo. Runtime: **Docker**. It uses the root `Dockerfile`.
+3. **Environment** (dashboard only, never in the repo):
+   - `Mongo__ConnectionString` — the Atlas URI
+   - `Mongo__Database` — `hims`
+   - `Jwt__Key` — a new random string, at least 32 characters
+   - `Jwt__CookieSecure` — `true`
+   - `Seed__Enabled` — `true` for the first boot
+   - `Seed__AdminPassword`, `Seed__ReceptionPassword`, `Seed__DoctorPassword` — demo-only passwords you choose
+4. **Health check path:** `/api/v1/health`. It does not require a login and returns `{"status":"ok"}`.
+5. Deploy. After the seed log line appears, set `Seed__Enabled=false` and redeploy so later restarts do not try to seed again. Existing demo users stay in Atlas.
+6. Open the Render URL, sign in with one demo account, and optionally run `scripts/smoke.ps1 -BaseUrl https://<your-host>`.
 
-The host must terminate HTTPS. The app reads `X-Forwarded-For` and `X-Forwarded-Proto` from the proxy.
+Render terminates HTTPS and sends `X-Forwarded-Proto` and `X-Forwarded-For`. The app trusts those headers.
 
 ## Security and quality checks
 
@@ -149,6 +151,8 @@ The host must terminate HTTPS. The app reads `X-Forwarded-For` and `X-Forwarded-
 
 ## Known limitations
 
+- Render's free web service sleeps after idle time. The first request after a cold start can take about half a minute while the container boots and connects to Atlas.
+- Atlas network access for this setup is open (`0.0.0.0/0`) because the free Render service has no fixed egress IP. The database user password is the real control. Tighten the Atlas IP list if you move to a host with a static address.
 - The roles are Admin, Reception and Doctor only. Nurse, Billing and Lab from the brief's optional list are not implemented.
 - Staff accounts come from the seed only. There is no user-management screen, password reset or account lockout (the login rate limit is the brute-force control).
 - Logout clears the cookie, but a JWT stays valid until it expires (60 minutes by default), because there is no server-side revocation list.
@@ -156,8 +160,8 @@ The host must terminate HTTPS. The app reads `X-Forwarded-For` and `X-Forwarded-
 - There is no payment gateway, refunds, printable bill or discharge summary PDF, or editing of a discharge after it is completed.
 - The login rate limit is in memory, per instance. The app trusts `X-Forwarded-For`, so it should run behind a reverse proxy that sets that header.
 - MongoDB runs without multi-document transactions. Consistency relies on conditional atomic updates and unique indexes instead.
-- Automated checks are the API smoke script and a manual Playwright run of the browser flow. There is no unit-test project.
+- Automated checks are the API smoke script and a browser sign-in for each role. There is no unit-test project.
 
 ## AI tools used
 
-AI coding tools (Cursor with Claude models) were used to help write the code, tests and documentation. All of it was reviewed and run locally: the API smoke test, a browser run of the full workflow for each role, and the Docker build.
+AI tools (Cursor, Claude) were used to help write the code, tests and documentation. The result was reviewed and run locally: `docker compose up --build`, a browser sign-in for each role, and `scripts/smoke.ps1` against the container.

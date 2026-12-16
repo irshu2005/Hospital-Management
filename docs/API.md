@@ -35,12 +35,15 @@ Base URL: `/api/v1`. Locally this is `http://localhost:8080/api/v1` with Docker,
 
 | Method | Path | Roles | Notes |
 | --- | --- | --- | --- |
-| GET | `/health` | public | `{ "status": "ok" }` once the database answers |
+| GET | `/health` | public | No cookie. Body is only `{ "status": "ok" }` after MongoDB answers a ping. No connection string, user, or error detail. |
 | POST | `/auth/login` | public | Rate-limited per IP. Body: `{ email, password }`. Returns the user and sets the cookie. |
 | POST | `/auth/logout` | public | Clears the cookie |
 | GET | `/auth/me` | Any | Current user. `doctorId` is set for the Doctor role. |
 
 ```bash
+curl -s http://localhost:8080/api/v1/health
+# {"status":"ok"}
+
 curl -c jar -H "Content-Type: application/json" \
   -d '{"email":"reception@hims.demo","password":"<Seed__ReceptionPassword>"}' \
   http://localhost:8080/api/v1/auth/login
