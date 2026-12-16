@@ -95,9 +95,9 @@ See [.env.example](.env.example) for a template with placeholders.
 
 | Role | Email | Demo-only password placeholder | Can do |
 | --- | --- | --- | --- |
-| Admin | `admin@hims.demo` | `Seed__AdminPassword` (`change-me-admin`) | Everything, including managing doctors, wards and beds, and discharging with an audited override when dues are outstanding |
-| Reception | `reception@hims.demo` | `Seed__ReceptionPassword` (`change-me-reception`) | Patients, appointments, admissions, bed status, billing and payments, discharge (only when the bill is settled) |
-| Doctor | `doctor@hims.demo` (Dr. Meera Iyer) | `Seed__DoctorPassword` (`change-me-doctor`) | Own appointments and consultations, admitting and discharging own patients; no billing |
+| Admin | `admin@hims.demo` | `Admin@Demo` | Everything, including managing doctors, wards and beds, and discharging with an audited override when dues are outstanding |
+| Reception | `reception@hims.demo` | `Reception@Demo` | Patients, appointments, admissions, bed status, billing and payments, discharge (only when the bill is settled) |
+| Doctor | `doctor@hims.demo` (Dr. Meera Iyer) | `Doctor@Demo` | Own appointments and consultations, admitting and discharging own patients; no billing |
 
 Replace those placeholders before you deploy. Seeding does not overwrite users that already exist.
 
