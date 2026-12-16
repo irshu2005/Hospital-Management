@@ -36,13 +36,14 @@ public class PatientService(MongoContext db, CounterService counters, IOptions<H
         var total = await db.Patients.CountDocumentsAsync(filter);
         var items = await db.Patients.Find(filter).SortByDescending(x => x.CreatedAt).Skip(q.Skip).Limit(q.SafePageSize).ToListAsync();
         var admitted = await AdmittedIds(items.Select(p => p.Id));
-        return new(items.Select(p => p.ToDto(admitted.Contains(p.Id))).ToList(), total, q.SafePage, q.SafePageSize);
+        var today = hospital.Value.Today;
+        return new(items.Select(p => p.ToDto(today, admitted.Contains(p.Id))).ToList(), total, q.SafePage, q.SafePageSize);
     }
 
     public async Task<PatientDto> GetAsync(string id)
     {
         var p = await Find(id);
-        return p.ToDto((await AdmittedIds([id])).Count > 0);
+        return p.ToDto(hospital.Value.Today, (await AdmittedIds([id])).Count > 0);
     }
 
     public async Task<PatientDto> CreateAsync(PatientRequest req)
@@ -52,7 +53,7 @@ public class PatientService(MongoContext db, CounterService counters, IOptions<H
         var patient = new Patient { Uhid = Uhid.Format(year, seq) };
         Apply(patient, req);
         await db.Patients.InsertOneAsync(patient);
-        return patient.ToDto();
+        return patient.ToDto(hospital.Value.Today);
     }
 
     public async Task<PatientDto> UpdateAsync(string id, PatientRequest req)

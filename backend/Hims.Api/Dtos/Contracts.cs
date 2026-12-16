@@ -145,16 +145,21 @@ public record DashboardSummaryDto(long TotalPatients, long TodaysAppointments, l
 
 public static class Mapping
 {
-    public static int AgeOn(DateTime dob, DateTime today)
+    /// <summary>Whole years from the date of birth to a hospital-local calendar day. A date of birth of today is 0.</summary>
+    public static int AgeOn(DateOnly dob, DateOnly today)
     {
         var age = today.Year - dob.Year;
-        if (dob.Date > today.AddYears(-age).Date) age--;
-        return Math.Max(0, age);
+        if (dob > today.AddYears(-age)) age--;
+        return age < 0 ? 0 : age;
     }
 
-    public static PatientDto ToDto(this Patient p, bool isAdmitted = false) => new(p.Id, p.Uhid, p.FullName, DateOnly.FromDateTime(p.Dob),
-        AgeOn(p.Dob, DateTime.UtcNow), p.Gender.ToString(), p.Phone, p.Address,
-        new EmergencyContactDto(p.EmergencyContact.Name, p.EmergencyContact.Phone), p.CreatedAt, isAdmitted);
+    public static PatientDto ToDto(this Patient p, DateOnly today, bool isAdmitted = false)
+    {
+        // Stored as UTC midnight of the calendar date the user picked, so the date parts are the hospital date.
+        var dob = DateOnly.FromDateTime(DateTime.SpecifyKind(p.Dob, DateTimeKind.Utc));
+        return new(p.Id, p.Uhid, p.FullName, dob, AgeOn(dob, today), p.Gender.ToString(), p.Phone, p.Address,
+            new EmergencyContactDto(p.EmergencyContact.Name, p.EmergencyContact.Phone), p.CreatedAt, isAdmitted);
+    }
 
     public static DoctorDto ToDto(this Doctor d) => new(d.Id, d.Name, d.Department, d.Speciality, d.ConsultationFeePaise, d.Active,
         d.Availability.Select(a => new AvailabilityDto(a.DayOfWeek, a.StartTime, a.EndTime, a.SlotMinutes)).ToList());
